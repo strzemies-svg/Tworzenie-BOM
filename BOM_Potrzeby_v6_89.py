@@ -340,11 +340,21 @@ class BaanWorker(QThread):
             elif sur:
                 flows_list = []
 
-                # Sprawdzamy czym jest detal surowy
+                # Sprawdzamy czym jest detal surowy.
+                # POPRAWKA v6.89: Jeśli nie mamy ŻADNEJ informacji o typie Indeksu Surowego
+                # (nie jest oznaczony jako "produkowany" w KTO/BOM ani nie ma własnego przepływu
+                # w KTO), domyślnie traktujemy go jako ZAKUP. Samo istnienie osobnego Indeksu
+                # Surowego (blanku) wskazuje, że jest on kupowany - wcześniej, gdy dany indeks
+                # surowy nie występował jako samodzielna pozycja z Tp=Zakup w KONKRETNYM pliku
+                # BOM (np. bo w tym eksporcie nie było go jako osobnej linii), przepływ "zak"
+                # był gubiony, mimo że nic nie wskazywało na to, że jest produkowany.
+                sur_is_known_produced = sur_type.startswith("produ") or bool(flow_sur)
                 if sur_type.startswith("zaku") or sur_type.startswith("zak"):
                     flows_list.append("zak")
                 elif flow_sur:
                     flows_list.extend(flow_sur.split('/'))
+                elif not sur_is_known_produced:
+                    flows_list.append("zak")
 
                 # Dodajemy przepływ z pozycji głównej (np. P3)
                 if flow_it:
